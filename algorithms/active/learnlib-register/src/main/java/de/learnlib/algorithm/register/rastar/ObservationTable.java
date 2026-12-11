@@ -38,22 +38,22 @@ import org.slf4j.LoggerFactory;
  *
  * @author falk
  */
-public class ObservationTable<I extends ParameterizedSymbol> {
+public class ObservationTable<I extends ParameterizedSymbol, D> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ObservationTable.class);
 
     private final Alphabet<I> inputs;
-    private final TreeOracle<I> oracle;
+    private final TreeOracle<I, D> oracle;
     private final SymbolicSuffixRestrictionBuilder restrictionBuilder;
 
     private final List<SymbolicSuffix<I>> suffixes;
-    private final Map<Word<SymbolInstance<I>>, Component<I>> components;
+    private final Map<Word<SymbolInstance<I>>, Component<I, D>> components;
     private final Deque<SymbolicSuffix<I>> newSuffixes;
     private final Deque<Word<SymbolInstance<I>>> newPrefixes;
-    private final Deque<Component<I>> newComponents;
+    private final Deque<Component<I, D>> newComponents;
 
 
-    public ObservationTable(Alphabet<I> inputs, TreeOracle<I> oracle) {
+    public ObservationTable(Alphabet<I> inputs, TreeOracle<I, D> oracle) {
         this.inputs = inputs;
         this.oracle = oracle;
         this.restrictionBuilder = oracle.getRestrictionBuilder();
@@ -65,7 +65,7 @@ public class ObservationTable<I extends ParameterizedSymbol> {
         newComponents = new ArrayDeque<>();
     }
 
-    void addComponent(Component<I> c) {
+    void addComponent(Component<I, D> c) {
         LOGGER.info(Category.EVENT, "Queueing component for obs: {}", c);
         newComponents.add(c);
     }
@@ -107,7 +107,7 @@ public class ObservationTable<I extends ParameterizedSymbol> {
     private boolean checkBranchingCompleteness() {
         LOGGER.info(Category.PHASE, "Checking Branching Completeness");
         boolean ret = true;
-        for (Component<I> c : components.values()) {
+        for (Component<I, D> c : components.values()) {
             boolean ub = c.updateBranching(oracle);
             ret = ret && ub;
         }
@@ -116,7 +116,7 @@ public class ObservationTable<I extends ParameterizedSymbol> {
 
     private boolean checkVariableConsistency() {
         LOGGER.info(Category.PHASE, "Checking Variable Consistency");
-        for (Component<I> c : components.values()) {
+        for (Component<I, D> c : components.values()) {
             if (!c.checkVariableConsistency()) {
                 return false;
             }
@@ -129,7 +129,7 @@ public class ObservationTable<I extends ParameterizedSymbol> {
         LOGGER.info(Category.EVENT, "Adding suffix to obs: {}", suffix);
         //System.out.println("Adding suffix to obs: " + suffix);
         suffixes.add(suffix);
-        for (Component<I> c : components.values()) {
+        for (Component<I, D> c : components.values()) {
             c.addSuffix(suffix, oracle);
         }
     }
@@ -137,24 +137,24 @@ public class ObservationTable<I extends ParameterizedSymbol> {
     private void processNewPrefix() {
         Word<SymbolInstance<I>> prefix = newPrefixes.poll();
         LOGGER.info(Category.EVENT, "Adding prefix to obs: {}", prefix);
-        Row<I> r = Row.computeRow(oracle, prefix, suffixes);
-        for (Component<I> c : components.values()) {
+        Row<I, D> r = Row.computeRow(oracle, prefix, suffixes);
+        for (Component<I, D> c : components.values()) {
             if (c.addRow(r)) {
                 return;
             }
         }
-        Component<I> c = new Component<>(r, this, restrictionBuilder);
+        Component<I, D> c = new Component<>(r, this, restrictionBuilder);
         addComponent(c);
     }
 
     private void processNewComponent() {
-        Component<I> c = newComponents.poll();
+        Component<I, D> c = newComponents.poll();
         //System.out.println("Adding component to obs: " + c);
         components.put(c.getAccessSequence(), c);
         c.start(oracle, inputs);
     }
 
-    Map<Word<SymbolInstance<I>>, Component<I>> getComponents() {
+    Map<Word<SymbolInstance<I>>, Component<I, D>> getComponents() {
         return components;
     }
 
@@ -162,7 +162,7 @@ public class ObservationTable<I extends ParameterizedSymbol> {
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append("OBS *******************************************************************\n");
-        for (Component<I> c : getComponents().values()) {
+        for (Component<I, D> c : getComponents().values()) {
             c.toString(sb);
         }
         sb.append("***********************************************************************\n");

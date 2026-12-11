@@ -143,8 +143,8 @@ public class IntegerEqualityTheory implements Theory<Integer> {
 
     // process a tree query
     @Override
-    public <I extends ParameterizedSymbol> SDT treeQuery(Word<SymbolInstance<I>> prefix, SymbolicSuffix<I> suffix, List<DataValue<?>> values,
-                                                         Constants constants, SuffixValuation suffixValues, TreeOracle<I> oracle) {
+    public <I extends ParameterizedSymbol, D> SDT<D> treeQuery(Word<SymbolInstance<I>> prefix, SymbolicSuffix<I> suffix, List<DataValue<?>> values,
+                                                         Constants constants, SuffixValuation suffixValues, TreeOracle<I, D> oracle) {
 
         int pId = values.size() + 1;
 

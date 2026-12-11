@@ -13,7 +13,7 @@ module de.learnlib.algorithm.register {
     requires com.google.common;
 
     exports de.learnlib.algorithm.register;
-    exports de.learnlib.algorithm.register.radt;
+//    exports de.learnlib.algorithm.register.radt;
     exports de.learnlib.algorithm.register.rastar;
-    exports de.learnlib.algorithm.register.ralambda;
+//    exports de.learnlib.algorithm.register.ralambda;
 }

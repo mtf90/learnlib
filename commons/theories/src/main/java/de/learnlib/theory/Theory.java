@@ -75,13 +75,13 @@ public interface Theory<T> extends FreshValueGenerator<T>, TypedValue {
      * @return a symbolic decision tree and updated piv
      */
     // TODO move to / integrate in TreeOracle
-    <I extends ParameterizedSymbol> SDT treeQuery(
+    <I extends ParameterizedSymbol, D> SDT<D> treeQuery(
             Word<SymbolInstance<I>> prefix,
             SymbolicSuffix<I> suffix,
             List<DataValue<?>> values,
             Constants constants,
             SuffixValuation suffixValues,
-            TreeOracle<I> oracle);
+            TreeOracle<I, D> oracle);
 
     /**
      * returns all next data values to be tested (for vals).

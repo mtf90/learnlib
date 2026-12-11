@@ -73,7 +73,7 @@ public abstract class AbstractRMMLearnerIT {
         final MembershipOracle<SymbolInstance<I>, Word<SymbolInstance<O>>> mqOracle =
                 new RMMSimulatorOracle<>(rmm, teachers.toGeneratorMapping());
         final RMMLockableOracle<I, O> lockableOracle = new RMMLockableOracle<>(mqOracle);
-        final Configuration<I> config = new MTORMMConfiguration<>(lockableOracle, rmm.getConstants(), teachers, solver);
+        final Configuration<I, O, RegisterMealyMachine<?, I, ?, O>> config = new MTORMMConfiguration<>(lockableOracle, rmm.getConstants(), teachers, solver);
 
         final RMMLearnerVariantListImpl<I, O> variants = new RMMLearnerVariantListImpl<>();
         addLearnerVariants(alphabet, config, variants);
@@ -100,6 +100,6 @@ public abstract class AbstractRMMLearnerIT {
      *         input symbol type
      */
     protected abstract <I extends ParameterizedSymbol, O extends ParameterizedSymbol> void addLearnerVariants(Alphabet<I> alphabet,
-                                                                                                              Configuration<I> config,
+                                                                                                              Configuration<I, O, RegisterMealyMachine<?, I, ?, O>> config,
                                                                                                               RMMLearnerVariantList<I, O> variants);
 }

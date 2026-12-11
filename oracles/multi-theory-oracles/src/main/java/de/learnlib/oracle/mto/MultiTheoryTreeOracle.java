@@ -64,9 +64,9 @@ import org.slf4j.LoggerFactory;
  *
  * @author falk
  */
-public class MultiTheoryTreeOracle<I extends ParameterizedSymbol> implements TreeOracle<I> {
+public abstract class MultiTheoryTreeOracle<I extends ParameterizedSymbol, D, T> implements TreeOracle<I, D> {
 
-    private final MembershipOracle<SymbolInstance<I>, Boolean> oracle;
+    private final MembershipOracle<SymbolInstance<I>, T> oracle;
 
     private final Constants constants;
 
@@ -78,12 +78,12 @@ public class MultiTheoryTreeOracle<I extends ParameterizedSymbol> implements Tre
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MultiTheoryTreeOracle.class);
 
-    public MultiTheoryTreeOracle(MembershipOracle<SymbolInstance<I>, Boolean> oracle, Theories teachers, Constants constants,
+    public MultiTheoryTreeOracle(MembershipOracle<SymbolInstance<I>, T> oracle, Theories teachers, Constants constants,
                                  ConstraintSolver solver) {
         this(oracle, teachers, constants, solver, new SymbolicSuffixRestrictionBuilderImpl(constants, teachers));
     }
 
-    public MultiTheoryTreeOracle(MembershipOracle<SymbolInstance<I>, Boolean> oracle, Theories teachers, Constants constants,
+    public MultiTheoryTreeOracle(MembershipOracle<SymbolInstance<I>, T> oracle, Theories teachers, Constants constants,
                                  ConstraintSolver solver, SymbolicSuffixRestrictionBuilder builder) {
         this.oracle = oracle;
         this.teachers = teachers;
@@ -93,14 +93,14 @@ public class MultiTheoryTreeOracle<I extends ParameterizedSymbol> implements Tre
     }
 
     @Override
-    public SDT treeQuery(Word<SymbolInstance<I>> prefix, SymbolicSuffix<I> suffix) {
+    public SDT<D> treeQuery(Word<SymbolInstance<I>> prefix, SymbolicSuffix<I> suffix) {
         SDT sdt = treeQuery(prefix, suffix, new ArrayList<>(), constants, new SuffixValuation());
         //System.out.println(sdt);
         return sdt;
     }
 
     @Override
-    public SDT treeQuery(Word<SymbolInstance<I>> prefix, SymbolicSuffix<I> suffix, List<DataValue<?>> values,
+    public SDT<D> treeQuery(Word<SymbolInstance<I>> prefix, SymbolicSuffix<I> suffix, List<DataValue<?>> values,
             Constants constants, SuffixValuation suffixValues) {
 
 //        System.out.println("prefix = " + prefix + "   suffix = " + suffix + "    values = " + values);
@@ -109,13 +109,15 @@ public class MultiTheoryTreeOracle<I extends ParameterizedSymbol> implements Tre
             Word<SymbolInstance<I>> concSuffix = DataWords.instantiate(suffix.getActions(), values);
 
 //            Word<PSymbolInstance> trace = prefix.concat(concSuffix);
-            DefaultQuery<SymbolInstance<I>, Boolean> query = new DefaultQuery<>(prefix, concSuffix);
+            DefaultQuery<SymbolInstance<I>, T> query = new DefaultQuery<>(prefix, concSuffix);
             oracle.processQueries(Collections.singletonList(query));
-            boolean qOut = query.getOutput();
+
+            return createLeaf(query.getOutput());
+//            boolean qOut = query.getOutput();
 
 //            System.out.println("Trace = " + trace.toString() + " >>> "
 //                    + (qOut ? "ACCEPT (+)" : "REJECT (-)"));
-            return qOut ? SDTLeaf.ACCEPTING : SDTLeaf.REJECTING;
+//            return qOut ? SDTLeaf.ACCEPTING : SDTLeaf.REJECTING;
 
             // return accept / reject as a leaf
         }
@@ -130,7 +132,7 @@ public class MultiTheoryTreeOracle<I extends ParameterizedSymbol> implements Tre
         return teach.treeQuery(prefix, suffix, values, constants, suffixValues, this);
     }
 
-    public <T> SDT treeQuery(Word<SymbolInstance<I>> prefix, SymbolicSuffix<I> suffix, List<DataValue<?>> values,
+    public SDT treeQuery(Word<SymbolInstance<I>> prefix, SymbolicSuffix<I> suffix, List<DataValue<?>> values,
                          SuffixValue<T> value, Constants constants, SuffixValuation suffixValues) {
 
         //        System.out.println("prefix = " + prefix + "   suffix = " + suffix + "    values = " + values);
@@ -139,13 +141,15 @@ public class MultiTheoryTreeOracle<I extends ParameterizedSymbol> implements Tre
             Word<SymbolInstance<I>> concSuffix = DataWords.instantiate(suffix.getActions(), values);
 
             //            Word<PSymbolInstance> trace = prefix.concat(concSuffix);
-            DefaultQuery<SymbolInstance<I>, Boolean> query = new DefaultQuery<>(prefix, concSuffix);
+            DefaultQuery<SymbolInstance<I>, T> query = new DefaultQuery<>(prefix, concSuffix);
             oracle.processQueries(Collections.singletonList(query));
-            boolean qOut = query.getOutput();
+
+            return createLeaf(query.getOutput());
+//            boolean qOut = query.getOutput();
 
             //            System.out.println("Trace = " + trace.toString() + " >>> "
             //                    + (qOut ? "ACCEPT (+)" : "REJECT (-)"));
-            return qOut ? SDTLeaf.ACCEPTING : SDTLeaf.REJECTING;
+//            return qOut ? SDTLeaf.ACCEPTING : SDTLeaf.REJECTING;
 
             // return accept / reject as a leaf
         }
@@ -160,13 +164,15 @@ public class MultiTheoryTreeOracle<I extends ParameterizedSymbol> implements Tre
         return teach.treeQuery(prefix, suffix, values, constants, suffixValues, this);
     }
 
+    protected abstract SDT<D> createLeaf(T output);
+
     /**
      * This method computes the initial branching for an SDT. It reuses existing
      * valuations where possible.
      *
      */
     @Override
-    public Branching<I> getInitialBranching(Word<SymbolInstance<I>> prefix, I ps, SDT... sdts) {
+    public Branching<I> getInitialBranching(Word<SymbolInstance<I>> prefix, I ps, SDT<D>... sdts) {
 
         LOGGER.info(Category.QUERY, "computing initial branching for {0} after {1}", new Object[] { ps, prefix });
 
@@ -409,7 +415,7 @@ public class MultiTheoryTreeOracle<I extends ParameterizedSymbol> implements Tre
 
     // Produces a mapping from top level SDT guards to the next level SDTs.
     // Since the same guard can appear in multiple SDTs, the guard maps to a list of SDTs.
-    private static Map<SDTGuard, List<SDT>> getChildren(SDT[] sdts) {
+    private static Map<SDTGuard, List<SDT>> getChildren(SDT<?>[] sdts) {
         List<Map<SDTGuard, SDT>> sdtChildren = Stream.of(sdts).map(sdt -> sdt.getChildren())
                 .collect(Collectors.toList());
         Map<SDTGuard, List<SDT>> children = new LinkedHashMap<>();
@@ -432,17 +438,17 @@ public class MultiTheoryTreeOracle<I extends ParameterizedSymbol> implements Tre
     }
 
     @Override
-    public Map<Word<SymbolInstance<I>>, Boolean> instantiate(Word<SymbolInstance<I>> prefix, SymbolicSuffix<I> suffix,
-            SDT sdt) {
+    public Map<Word<SymbolInstance<I>>, D> instantiate(Word<SymbolInstance<I>> prefix, SymbolicSuffix<I> suffix,
+            SDT<D> sdt) {
 
-        Map<Word<SymbolInstance<I>>, Boolean> words = new LinkedHashMap<>();
+        Map<Word<SymbolInstance<I>>, D> words = new LinkedHashMap<>();
         instantiate(words, prefix, suffix, sdt, 0, 0,
                     new SuffixValuation(), new ParameterGenerator(), new SuffixValuation(), new ParameterGenerator());
         return words;
     }
 
-    private void instantiate(Map<Word<SymbolInstance<I>>, Boolean> words, Word<SymbolInstance<I>> prefix,
-            SymbolicSuffix<I> suffix, SDT sdt, int aidx, int pidx,
+    private void instantiate(Map<Word<SymbolInstance<I>>, D> words, Word<SymbolInstance<I>> prefix,
+            SymbolicSuffix<I> suffix, SDT<D> sdt, int aidx, int pidx,
                              SuffixValuation pval, ParameterGenerator pgen, SuffixValuation gpval, ParameterGenerator gpgen) {
         if (aidx == suffix.getActions().length()) {
             words.put(prefix, sdt.isAccepting());

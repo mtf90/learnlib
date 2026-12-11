@@ -53,13 +53,13 @@ import org.slf4j.LoggerFactory;
  *
  * @author falk
  */
-public class Component<I extends ParameterizedSymbol> implements LocationComponent<I> {
+public class Component<I extends ParameterizedSymbol, D> implements LocationComponent<I, D> {
 
-    private final Row<I> primeRow;
+    private final Row<I, D> primeRow;
 
-    private final Map<Row<I>, Bijection<DataValue<?>>> otherRows = new LinkedHashMap<>();
+    private final Map<Row<I, D>, Bijection<DataValue<?>>> otherRows = new LinkedHashMap<>();
 
-    private final ObservationTable<I> obs;
+    private final ObservationTable<I, D> obs;
 
     private final Map<I, Branching<I>> branching = new LinkedHashMap<>();
 
@@ -67,7 +67,7 @@ public class Component<I extends ParameterizedSymbol> implements LocationCompone
 
     private static final Logger LOGGER = LoggerFactory.getLogger(Component.class);
 
-    public Component(Row<I> primeRow, ObservationTable<I> obs, SymbolicSuffixRestrictionBuilder restrictionBuilder) {
+    public Component(Row<I, D> primeRow, ObservationTable<I, D> obs, SymbolicSuffixRestrictionBuilder restrictionBuilder) {
         this.primeRow = primeRow;
         this.obs = obs;
         this.restrictionBuilder = restrictionBuilder;
@@ -80,7 +80,7 @@ public class Component<I extends ParameterizedSymbol> implements LocationCompone
      * @param r
      * @return true if successful
      */
-    boolean addRow(Row<I> r) {
+    boolean addRow(Row<I, D> r) {
 
         if (!primeRow.couldBeEquivalentTo(r)) {
             return false;
@@ -98,7 +98,7 @@ public class Component<I extends ParameterizedSymbol> implements LocationCompone
         return false;
     }
 
-    void start(TreeOracle<I> oracle, Alphabet<I> inputs) {
+    void start(TreeOracle<I, D> oracle, Alphabet<I> inputs) {
 
         boolean input = isInputComponent();
         for (I ps : inputs) {
@@ -113,21 +113,21 @@ public class Component<I extends ParameterizedSymbol> implements LocationCompone
         }
     }
 
-    void addSuffix(SymbolicSuffix<I> suffix, TreeOracle<I> oracle) {
+    void addSuffix(SymbolicSuffix<I> suffix, TreeOracle<I, D> oracle) {
 
         primeRow.addSuffix(suffix, oracle);
-        Map<Row<I>, Bijection<DataValue<?>>> otherOld = new LinkedHashMap<>(otherRows);
+        Map<Row<I, D>, Bijection<DataValue<?>>> otherOld = new LinkedHashMap<>(otherRows);
         otherRows.clear();
-        List<Component<I>> newComponents = new ArrayList<>();
+        List<Component<I, D>> newComponents = new ArrayList<>();
 
-        for (Row<I> r : otherOld.keySet()) {
+        for (Row<I, D> r : otherOld.keySet()) {
             r.addSuffix(suffix, oracle);
             if (addRow(r)) {
                 continue;
             }
 
             boolean added = false;
-            for (Component<I> c : newComponents) {
+            for (Component<I, D> c : newComponents) {
                 if (c.addRow(r)) {
                     added = true;
                     break;
@@ -135,17 +135,17 @@ public class Component<I extends ParameterizedSymbol> implements LocationCompone
             }
 
             if (!added) {
-                Component<I> c = new Component<>(r, obs, restrictionBuilder);
+                Component<I, D> c = new Component<>(r, obs, restrictionBuilder);
                 newComponents.add(c);
             }
         }
 
-        for (Component<I> c : newComponents) {
+        for (Component<I, D> c : newComponents) {
             obs.addComponent(c);
         }
     }
 
-    boolean updateBranching(TreeOracle<I> oracle) {
+    boolean updateBranching(TreeOracle<I, D> oracle) {
         boolean ret = true;
         for (I ps : branching.keySet()) {
             boolean ub = updateBranching(ps, oracle);
@@ -154,7 +154,7 @@ public class Component<I extends ParameterizedSymbol> implements LocationCompone
         return ret;
     }
 
-    private boolean updateBranching(I ps, TreeOracle<I> oracle) {
+    private boolean updateBranching(I ps, TreeOracle<I, D> oracle) {
         Branching<I> b = branching.get(ps);
         SDT[] sdts = primeRow.getSDTsForInitialSymbol(ps);
         Branching<I> newB = b.updateBranching(getAccessSequence(), ps, sdts);
@@ -177,7 +177,7 @@ public class Component<I extends ParameterizedSymbol> implements LocationCompone
         if (!checkVariableConsistency(primeRow)) {
             return false;
         }
-        for (Row<I> r : otherRows.keySet()) {
+        for (Row<I, D> r : otherRows.keySet()) {
             if (!checkVariableConsistency(r)) {
                 return false;
             }
@@ -185,7 +185,7 @@ public class Component<I extends ParameterizedSymbol> implements LocationCompone
         return true;
     }
 
-    private boolean checkVariableConsistency(Row<I> r) {
+    private boolean checkVariableConsistency(Row<I, D> r) {
         if (r.getPrefix().length() < 2) {
             return true;
         }
@@ -193,7 +193,7 @@ public class Component<I extends ParameterizedSymbol> implements LocationCompone
         Word<SymbolInstance<I>> prefix = r.getPrefix().prefix(r.getPrefix().length() -1);
         Set<DataValue<?>> curData = DataWords.valSet(r.getPrefix().suffix(1));
 
-        Row<I> prefixRow = obs.getComponents().get(prefix).primeRow;
+        Row<I, D> prefixRow = obs.getComponents().get(prefix).primeRow;
 
         Set<DataValue<?>> memPrefix = prefixRow.memorableValues();
         Set<DataValue<?>> memRow = r.memorableValues();
@@ -224,8 +224,8 @@ public class Component<I extends ParameterizedSymbol> implements LocationCompone
     }
 
     @Override
-    public boolean isAccepting() {
-        return this.primeRow.isAccepting();
+    public D isAccepting(SymbolicSuffix<I> suffix) {
+        return this.primeRow.isAccepting(suffix);
     }
 
     @Override
@@ -235,18 +235,18 @@ public class Component<I extends ParameterizedSymbol> implements LocationCompone
 
     @Override
     public Bijection<DataValue<?>> getRemapping(PrefixContainer<I> r) {
-        Row<I> row = (Row<I>) r;
+        Row<I, D> row = (Row<I, D>) r;
         if (r == primeRow) {
             return Bijection.identity(row.memorableValues());
         }
         return this.otherRows.get( row );
     }
 
-    public Row<I> getPrimeRow() {
+    public Row<I, D> getPrimeRow() {
         return this.primeRow;
     }
 
-    Collection<Row<I>> getOtherRows() {
+    Collection<Row<I, D>> getOtherRows() {
         return this.otherRows.keySet();
     }
 
@@ -284,7 +284,7 @@ public class Component<I extends ParameterizedSymbol> implements LocationCompone
         }
         sb.append("******** ROWS: ").append("\n");
         this.primeRow.toString(sb);
-        for (Entry<Row<I>, Bijection<DataValue<?>>> e : otherRows.entrySet()) {
+        for (Entry<Row<I, D>, Bijection<DataValue<?>>> e : otherRows.entrySet()) {
             e.getKey().toString(sb);
             sb.append("==== remapping: ").append(e.getValue()).append("\n");
         }

@@ -29,7 +29,12 @@ import gov.nasa.jpf.constraints.api.Expression;
 import gov.nasa.jpf.constraints.api.Variable;
 import gov.nasa.jpf.constraints.expressions.Negation;
 import gov.nasa.jpf.constraints.util.ExpressionUtil;
+
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+
 import net.automatalib.data.Constants;
 import net.automatalib.data.DataValue;
 import net.automatalib.data.Mapping;
@@ -68,8 +73,8 @@ public class MultiTheorySDTLogicOracle implements SDTLogicOracle {
         LOGGER.trace("SDT2: {0}", sdt2);
         LOGGER.trace("Guard: {0}", guard);
 
-        Expression<Boolean> expr1 = sdt1.getAcceptingPaths(consts);
-        Expression<Boolean> expr2 = sdt2.getAcceptingPaths(consts);
+        Expression<Boolean> expr1 = getAcceptingPaths(sdt1);
+        Expression<Boolean> expr2 = getAcceptingPaths(sdt2);
         Expression<Boolean> exprG = guard;
 
         //System.out.println(exprG);
@@ -109,16 +114,16 @@ public class MultiTheorySDTLogicOracle implements SDTLogicOracle {
     	SDT _sdt1 =  sdt1;
     	SDT _sdt2 =  sdt2;
 
-    	Map<Expression<Boolean>, Boolean> exprMap1 = _sdt1.getGuardExpressions(consts);
-    	Map<Expression<Boolean>, Boolean> exprMap2 = _sdt2.getGuardExpressions(consts);
+    	Map<Expression<Boolean>, ?> exprMap1 = _sdt1.getGuardExpressions(consts);
+    	Map<Expression<Boolean>, ?> exprMap2 = _sdt2.getGuardExpressions(consts);
 
-    	for (Map.Entry<Expression<Boolean>, Boolean> e1 : exprMap1.entrySet()) {
+    	for (Map.Entry<Expression<Boolean>, ?> e1 : exprMap1.entrySet()) {
             Expression<Boolean> expr1 = e1.getKey();
-            boolean outcome1 = e1.getValue();
-            for (Map.Entry<Expression<Boolean>, Boolean> e2 : exprMap2.entrySet()) {
+            Object outcome1 = e1.getValue();
+            for (Map.Entry<Expression<Boolean>, ?> e2 : exprMap2.entrySet()) {
                 Expression<Boolean> expr2 = e2.getKey();
-                boolean outcome2 = e2.getValue();
-                if (outcome1 != outcome2) {
+                Object outcome2 = e2.getValue();
+                if (!Objects.equals(outcome1, outcome2)) {
                     Expression<Boolean> test = ExpressionUtil.and(expr1, expr2);
                     if (Result.SAT == solver.isSatisfiable(test)) {
                         return expr1;
@@ -192,50 +197,63 @@ public class MultiTheorySDTLogicOracle implements SDTLogicOracle {
         return !r;
     }
 
-    @Override
-    public boolean accepts(Word<? extends SymbolInstance<?>> word, Word<? extends SymbolInstance<?>> prefix, SDT sdt) {
-        assert prefix.isPrefixOf(word) : "invalid prefix";
-        SDT _sdt =   sdt;
-        assert _sdt.getHeight() == DataWords.paramValLength(word.suffix(word.length() - prefix.length()))  :
-            "The height of the tree is not consistent with the number of parameters in the word";
-        Mapping<SymbolicDataValue<?>, DataValue<?>> valuation = new Mapping<>();
-        valuation.putAll(consts);
 
-        boolean accepts = accepts(word, prefix, prefix.length(), _sdt, valuation);
-        return accepts;
-    }
-
-    private boolean accepts(Word<? extends SymbolInstance<?>> word, Word<? extends SymbolInstance<?>> prefix, int symIndex, SDT sdt,
-            Mapping<SymbolicDataValue<?>, DataValue<?>> valuation) {
-        boolean accepts;
-        if (symIndex == word.length()) {
-            accepts = sdt.isAccepting();
-        } else {
-            SymbolInstance<?> sym = word.getSymbol(symIndex);
-            if (sym.getBaseSymbol().getArity() == 0) {
-                accepts = accepts(word, prefix, symIndex + 1, sdt, valuation);
-            } else {
-                SDT nextSdt = sdt;
-                Mapping<SymbolicDataValue<?>, DataValue<?>> newValuation = new Mapping<>();
-                newValuation.putAll(valuation);
-                for (int i = 0; i < sym.getBaseSymbol().getArity(); i++) {
-                    DataValue value = sym.getParameterValues()[i];
-                    SuffixValue suffixValue = nextSdt.getChildren().keySet().iterator().next().getParameter();
-                    newValuation.put(suffixValue, value);
-                    boolean found = false;
-                    for (Map.Entry<SDTGuard, SDT> entry : nextSdt.getChildren().entrySet()) {
-                        Expression<Boolean> guardExpr = entry.getKey().toExpr();
-                        if (solver.isSatisfiable(SMTUtil.toExpression(guardExpr, newValuation)) == Result.SAT) {
-                            nextSdt = entry.getValue();
-                            found = true;
-                            break;
-                        }
-                    }
-                    assert found : "Could not find a satisfiable guard";
-                }
-                accepts = accepts(word, prefix, symIndex+1, nextSdt, newValuation);
-            }
+    public Expression<Boolean> getAcceptingPaths(SDT<Boolean> sdt) {
+        List<List<SDTGuard<?>>> paths = sdt.getPaths(Boolean::booleanValue);
+        if (paths.isEmpty()) {
+            return ExpressionUtil.FALSE;
         }
-        return accepts;
+        return ExpressionUtil.or(paths.stream()
+                                      .map(p -> ExpressionUtil.and(p.stream()
+                                                                    .map(SDTGuard::toExpr)
+                                                                    .toArray(Expression[]::new)))
+                                      .toArray(Expression[]::new));
     }
+
+//    @Override
+//    public boolean accepts(Word<? extends SymbolInstance<?>> word, Word<? extends SymbolInstance<?>> prefix, SDT sdt) {
+//        assert prefix.isPrefixOf(word) : "invalid prefix";
+//        SDT _sdt =   sdt;
+//        assert _sdt.getHeight() == DataWords.paramValLength(word.suffix(word.length() - prefix.length()))  :
+//            "The height of the tree is not consistent with the number of parameters in the word";
+//        Mapping<SymbolicDataValue<?>, DataValue<?>> valuation = new Mapping<>();
+//        valuation.putAll(consts);
+//
+//        boolean accepts = accepts(word, prefix, prefix.length(), _sdt, valuation);
+//        return accepts;
+//    }
+//
+//    private boolean accepts(Word<? extends SymbolInstance<?>> word, Word<? extends SymbolInstance<?>> prefix, int symIndex, SDT sdt,
+//            Mapping<SymbolicDataValue<?>, DataValue<?>> valuation) {
+//        boolean accepts;
+//        if (symIndex == word.length()) {
+//            accepts = sdt.isAccepting();
+//        } else {
+//            SymbolInstance<?> sym = word.getSymbol(symIndex);
+//            if (sym.getBaseSymbol().getArity() == 0) {
+//                accepts = accepts(word, prefix, symIndex + 1, sdt, valuation);
+//            } else {
+//                SDT nextSdt = sdt;
+//                Mapping<SymbolicDataValue<?>, DataValue<?>> newValuation = new Mapping<>();
+//                newValuation.putAll(valuation);
+//                for (int i = 0; i < sym.getBaseSymbol().getArity(); i++) {
+//                    DataValue value = sym.getParameterValues()[i];
+//                    SuffixValue suffixValue = nextSdt.getChildren().keySet().iterator().next().getParameter();
+//                    newValuation.put(suffixValue, value);
+//                    boolean found = false;
+//                    for (Map.Entry<SDTGuard, SDT> entry : nextSdt.getChildren().entrySet()) {
+//                        Expression<Boolean> guardExpr = entry.getKey().toExpr();
+//                        if (solver.isSatisfiable(SMTUtil.toExpression(guardExpr, newValuation)) == Result.SAT) {
+//                            nextSdt = entry.getValue();
+//                            found = true;
+//                            break;
+//                        }
+//                    }
+//                    assert found : "Could not find a satisfiable guard";
+//                }
+//                accepts = accepts(word, prefix, symIndex+1, nextSdt, newValuation);
+//            }
+//        }
+//        return accepts;
+//    }
 }

@@ -33,15 +33,15 @@ import net.automatalib.word.Word;
  *
  * @author falk
  */
-final class Cell<I extends ParameterizedSymbol> {
+final class Cell<I extends ParameterizedSymbol, D> {
 
     private final Word<SymbolInstance<I>> prefix;
 
     private final SymbolicSuffix<I> suffix;
 
-    private final SDT sdt;
+    private final SDT<D> sdt;
 
-    private Cell(Word<SymbolInstance<I>> prefix, SymbolicSuffix<I> suffix, SDT sdt) {
+    private Cell(Word<SymbolInstance<I>> prefix, SymbolicSuffix<I> suffix, SDT<D> sdt) {
         this.prefix = prefix;
         this.suffix = suffix;
         this.sdt = sdt;
@@ -53,7 +53,7 @@ final class Cell<I extends ParameterizedSymbol> {
      * @param other
      * @return
      */
-    boolean isEquivalentTo(Cell<I> other, SDTRelabeling renaming) {
+    boolean isEquivalentTo(Cell<I, D> other, SDTRelabeling renaming) {
         if (!couldBeEquivalentTo(other)) {
             return false;
         }
@@ -74,7 +74,7 @@ final class Cell<I extends ParameterizedSymbol> {
      * @param other
      * @return
      */
-    boolean couldBeEquivalentTo(Cell<I> other) {
+    boolean couldBeEquivalentTo(Cell<I, D> other) {
         return Memorables.typedSize(this.getMemorableValues()).equals(Memorables.typedSize(other.getMemorableValues()));
         //TODO: call preliminary checks on SDTs
     }
@@ -87,10 +87,10 @@ final class Cell<I extends ParameterizedSymbol> {
      * @param suffix
      * @return
      */
-    static <I extends ParameterizedSymbol> Cell<I> computeCell(TreeOracle<I> oracle, Word<SymbolInstance<I>> prefix, SymbolicSuffix<I> suffix) {
+    static <I extends ParameterizedSymbol, D> Cell<I, D> computeCell(TreeOracle<I, D> oracle, Word<SymbolInstance<I>> prefix, SymbolicSuffix<I> suffix) {
         //System.out.println("START: computecell for " + prefix.toString() + "   .    " + suffix.toString());
         SDT tqr = oracle.treeQuery(prefix, suffix);
-        Cell<I> c = new Cell<>(prefix, suffix, tqr);
+        Cell<I, D> c = new Cell<>(prefix, suffix, tqr);
         //System.out.println("END: computecell " + c.toString());
         return c;
     }
@@ -120,7 +120,7 @@ final class Cell<I extends ParameterizedSymbol> {
         sb.append("**** Cell: ").append(this.suffix).append(" : ").append(this.sdt).append("\n");
     }
 
-    boolean isAccepting() {
+    D isAccepting() {
         return this.sdt.isAccepting();
     }
 

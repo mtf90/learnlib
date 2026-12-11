@@ -421,12 +421,12 @@ public abstract class AbstractNumberInequalityTheory<N extends Number & Comparab
 	}
 
     @Override
-    public <I extends ParameterizedSymbol> SDT treeQuery(Word<SymbolInstance<I>> prefix,
+    public <I extends ParameterizedSymbol, D> SDT<D> treeQuery(Word<SymbolInstance<I>> prefix,
 														 SymbolicSuffix<I> suffix,
 														 List<DataValue<?>> values,
 														 Constants consts,
 														 SuffixValuation suffixValues,
-														 TreeOracle<I> oracle) {
+														 TreeOracle<I, D> oracle) {
 
     	int pId = values.size() + 1;
     	SuffixValue<?> currentParam = suffix.getSuffixValue(pId);

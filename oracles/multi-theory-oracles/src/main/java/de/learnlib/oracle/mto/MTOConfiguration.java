@@ -17,7 +17,7 @@ import net.automatalib.symbol.data.ParameterizedSymbol;
 import net.automatalib.symbol.data.SymbolInstance;
 import net.automatalib.ts.acceptor.DeterministicAcceptorTS;
 
-public class MTOConfiguration<I extends ParameterizedSymbol> implements Configuration<I> {
+public class MTOConfiguration<I extends ParameterizedSymbol> implements Configuration<I, Boolean, RegisterAutomaton<?, I, ?>> {
 
     private final MembershipOracle<SymbolInstance<I>, Boolean> oracle;
     private final Theories theories;
@@ -49,13 +49,13 @@ public class MTOConfiguration<I extends ParameterizedSymbol> implements Configur
         return consts;
     }
 
-    public TreeOracle<I> getTreeOracle() {
-        return new MultiTheoryTreeOracle<>(oracle, theories, consts, solver, restrictionBuilder);
+    public TreeOracle<I, Boolean> getTreeOracle() {
+        return new MultiTheoryTreeOracleRA<>(oracle, theories, consts, solver, restrictionBuilder);
     }
 
     @Override
-    public TreeOracle<I> getHypothesisOracle(RegisterAutomaton<?, I, ?> hypothesis) {
-        return new MultiTheoryTreeOracle<>(new Wrapper<>(hypothesis), theories, consts, solver, restrictionBuilder);
+    public TreeOracle<I, Boolean> getHypothesisOracle(RegisterAutomaton<?, I, ?> hypothesis) {
+        return new MultiTheoryTreeOracleRA<>(new Wrapper<>(hypothesis), theories, consts, solver, restrictionBuilder);
     }
 
     @Override

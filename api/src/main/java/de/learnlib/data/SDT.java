@@ -23,13 +23,16 @@ import gov.nasa.jpf.constraints.solvers.ConstraintSolverFactory;
 import gov.nasa.jpf.constraints.util.ExpressionUtil;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import net.automatalib.automaton.ra.Util;
 import net.automatalib.data.Constants;
@@ -48,7 +51,7 @@ import net.automatalib.word.Word;
  *
  * @author Sofia Cassel
  */
-public class SDT {
+public class SDT<T> {
 
     private final Map<SDTGuard, SDT> children;
 
@@ -123,22 +126,23 @@ public class SDT {
 //    	return values;
 //    }
 
-    public boolean isAccepting() {
-        for (Entry<SDTGuard, SDT> e : children.entrySet()) {
-            if (!e.getValue().isAccepting()) {
-                return false;
-            }
-        }
-        return true;
+    public T isAccepting() {
+        throw new IllegalStateException();
+//        for (Entry<SDTGuard, SDT> e : children.entrySet()) {
+//            if (!e.getValue().isAccepting()) {
+//                return false;
+//            }
+//        }
+//        return true;
     }
 
-    public boolean isAccepting(Mapping<SymbolicDataValue<?>, DataValue<?>> vals, Constants consts) {
-        net.automatalib.data.Valuation<SymbolicDataValue<?>, DataValue<?>> mapping = new net.automatalib.data.Valuation<>();
-    	mapping.putAll(vals);
-    	mapping.putAll(consts);
-        Expression<Boolean> expr = getAcceptingPaths(consts);
-    	return expr.evaluateSMT(Util.compose(mapping));
-    }
+//    public boolean isAccepting(Mapping<SymbolicDataValue<?>, DataValue<?>> vals, Constants consts) {
+//        net.automatalib.data.Valuation<SymbolicDataValue<?>, DataValue<?>> mapping = new net.automatalib.data.Valuation<>();
+//    	mapping.putAll(vals);
+//    	mapping.putAll(consts);
+//        Expression<Boolean> expr = getAcceptingPaths(consts);
+//    	return expr.evaluateSMT(Util.compose(mapping));
+//    }
 
     public Map<SDTGuard, SDT> getChildren() {
         return this.children;
@@ -171,7 +175,7 @@ public class SDT {
 
     public SDT relabel(SDTRelabeling relabelling) {
         //System.out.println("relabeling " + relabelling);
-        SDT thisSdt = this;
+        SDT<?> thisSdt = this;
         if (relabelling.isEmpty()) {
             return this;
         }
@@ -216,7 +220,7 @@ public class SDT {
     }
 
     void toString(StringBuilder sb, String indentation) {
-        SDT idioticSdt = this;
+        SDT<?> idioticSdt = this;
         sb.append(indentation).append("[]");
         final int childCount = idioticSdt.children.size();
         int count = 1;
@@ -306,26 +310,14 @@ public class SDT {
         return this.getChildren().isEmpty();
     }
 
-    public Expression<Boolean> getAcceptingPaths(Constants consts) {
-        List<List<SDTGuard>> paths = getPaths(new ArrayList<SDTGuard>());
-        if (paths.isEmpty()) {
-            return ExpressionUtil.FALSE;
-        }
-        return ExpressionUtil.or(
-                paths.stream().map(p -> ExpressionUtil.and(p.stream()
-                        .map(SDTGuard::toExpr)
-                        .toArray(Expression[]::new)))
-                        .toArray(Expression[]::new));
-    }
-
-    public Map<Expression<Boolean>, Boolean> getGuardExpressions(Constants consts) {
-    	Map<Expression<Boolean>, Boolean> expressions = new LinkedHashMap<>();
-    	Map<List<SDTGuard<?>>, Boolean> paths = getAllPaths(new ArrayList<>());
+    public Map<Expression<Boolean>, T> getGuardExpressions(Constants consts) {
+    	Map<Expression<Boolean>, T> expressions = new LinkedHashMap<>();
+    	Map<List<SDTGuard<?>>, T> paths = getAllPaths(new ArrayList<>());
     	if (paths.isEmpty()) {
-    		expressions.put(ExpressionUtil.FALSE, false);
+    		expressions.put(ExpressionUtil.FALSE, (T) (Object) Boolean.FALSE);
     		return expressions;
     	}
-    	for (Entry<List<SDTGuard<?>>, Boolean> e : paths.entrySet()) {
+    	for (Entry<List<SDTGuard<?>>, T> e : paths.entrySet()) {
     		List<SDTGuard<?>> list = e.getKey();
     		List<Expression<Boolean>> expr = new ArrayList<>();
     		for (SDTGuard g : list) {
@@ -349,15 +341,15 @@ public class SDT {
         return ret;
     }
 
-    public List<List<SDTGuard<?>>> getPaths(boolean accepting) {
+    public List<List<SDTGuard<?>>> getPaths(Predicate<T> accepting) {
         List<List<SDTGuard<?>>> collectedPaths = new ArrayList<>();
         getPaths(accepting, new ArrayList<>(), this, collectedPaths);
         return collectedPaths;
     }
 
-    private void getPaths(boolean accepting, List<SDTGuard<?>> path, SDT sdt, List<List<SDTGuard<?>>> collectedPaths) {
-        if (sdt instanceof SDTLeaf) {
-            if (sdt.isAccepting() == accepting) {
+    private void getPaths(Predicate<T> accepting, List<SDTGuard<?>> path, SDT<T> sdt, List<List<SDTGuard<?>>> collectedPaths) {
+        if (sdt instanceof SDTLeaf<T> l) {
+            if (accepting.test(l.isAccepting())) {
                 collectedPaths.add(path);
             }
         } else {
@@ -370,30 +362,30 @@ public class SDT {
         }
     }
 
-    public Map<List<SDTGuard<?>>, Boolean> getAllPaths(List<SDTGuard<?>> path) {
-        Map<List<SDTGuard<?>>, Boolean> ret = new LinkedHashMap<>();
+    public Map<List<SDTGuard<?>>, T> getAllPaths(List<SDTGuard<?>> path) {
+        Map<List<SDTGuard<?>>, T> ret = new LinkedHashMap<>();
         for (Entry<SDTGuard, SDT> e : this.children.entrySet()) {
             List<SDTGuard<?>> nextPath = new ArrayList<>(path);
             nextPath.add(e.getKey());
-            Map<List<SDTGuard<?>>, Boolean> nextRet = e.getValue().getAllPaths(nextPath);
+            Map<List<SDTGuard<?>>, T> nextRet = e.getValue().getAllPaths(nextPath);
             ret.putAll(nextRet);
         }
         return ret;
     }
 
-    private static SDT findFinest(int i, List<SDT> sdts, SDT curr) {
-        i++;
-        if (sdts.size() == i) {
-            return curr;
-        } else {
-            SDT nxt = sdts.get(i);
-            if (curr.getChildren().size() >= nxt.getChildren().size()) {
-                return findFinest(i, sdts, curr);
-            } else {
-                return findFinest(i, sdts, nxt);
-            }
-        }
-    }
+//    private static SDT findFinest(int i, List<SDT> sdts, SDT curr) {
+//        i++;
+//        if (sdts.size() == i) {
+//            return curr;
+//        } else {
+//            SDT nxt = sdts.get(i);
+//            if (curr.getChildren().size() >= nxt.getChildren().size()) {
+//                return findFinest(i, sdts, curr);
+//            } else {
+//                return findFinest(i, sdts, nxt);
+//            }
+//        }
+//    }
 
 	/**
 	 * Check if a SDT is semantically equivalent to another, given some conditions on the other SDT
@@ -402,12 +394,12 @@ public class SDT {
 	 * @param condition - the conditions to apply to other
 	 */
 	public boolean isEquivalentUnderCondition(SDT other, Expression<Boolean> condition) {
-		Map<Expression<Boolean>, Boolean> expressions = this.getGuardExpressions(new Constants());
-		Map<Expression<Boolean>, Boolean> otherExpressions = other.getGuardExpressions(new Constants());
-		for (Entry<Expression<Boolean>, Boolean> entry : expressions.entrySet()) {
+		Map<Expression<Boolean>, T> expressions = this.getGuardExpressions(new Constants());
+		Map<Expression<Boolean>, T> otherExpressions = other.getGuardExpressions(new Constants());
+		for (Entry<Expression<Boolean>, T> entry : expressions.entrySet()) {
 			Expression<Boolean> x = entry.getKey();
-			Boolean outcome = entry.getValue();
-			for (Entry<Expression<Boolean>, Boolean> otherEntry : otherExpressions.entrySet()) {
+			T outcome = entry.getValue();
+			for (Entry<Expression<Boolean>, T> otherEntry : otherExpressions.entrySet()) {
 				if (outcome != otherEntry.getValue()) {
 					Expression<Boolean> otherX = otherEntry.getKey();
 					Expression<Boolean> renamed = ExpressionUtil.and(otherX, condition);

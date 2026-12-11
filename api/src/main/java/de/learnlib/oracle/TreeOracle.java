@@ -34,7 +34,7 @@ import net.automatalib.word.Word;
  *
  * @author falk
  */
-public interface TreeOracle<I extends ParameterizedSymbol> {
+public interface TreeOracle<I extends ParameterizedSymbol, D> {
 
     /**
      * performs a tree query, returning a SymbolicDecisionTree an an Assignment of registers of this tree with
@@ -45,9 +45,9 @@ public interface TreeOracle<I extends ParameterizedSymbol> {
      *
      * @return
      */
-    SDT treeQuery(Word<SymbolInstance<I>> prefix, SymbolicSuffix<I> suffix);
+    SDT<D> treeQuery(Word<SymbolInstance<I>> prefix, SymbolicSuffix<I> suffix);
 
-    SDT treeQuery(Word<SymbolInstance<I>> prefix, SymbolicSuffix<I> suffix, List<DataValue<?>> values,
+    SDT<D> treeQuery(Word<SymbolInstance<I>> prefix, SymbolicSuffix<I> suffix, List<DataValue<?>> values,
                                                                                           Constants constants, SuffixValuation suffixValues);
 
     /**
@@ -61,11 +61,11 @@ public interface TreeOracle<I extends ParameterizedSymbol> {
      * @return
      */
     Branching<I> getInitialBranching(Word<SymbolInstance<I>> prefix,
-                                  I ps, SDT... sdts);
+                                  I ps, SDT<D>... sdts);
 
     // TODO move to Theory
-    Map<Word<SymbolInstance<I>>, Boolean> instantiate(Word<SymbolInstance<I>> prefix,
-                                                    SymbolicSuffix<I> suffix, SDT sdt);
+    Map<Word<SymbolInstance<I>>, D> instantiate(Word<SymbolInstance<I>> prefix,
+                                                    SymbolicSuffix<I> suffix, SDT<D> sdt);
 
     SymbolicSuffixRestrictionBuilder getRestrictionBuilder();
 

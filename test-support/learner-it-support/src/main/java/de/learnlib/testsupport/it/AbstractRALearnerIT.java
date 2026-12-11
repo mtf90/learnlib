@@ -71,7 +71,7 @@ public abstract class AbstractRALearnerIT {
 
         final MembershipOracle<SymbolInstance<I>, Boolean> mqOracle = new RASimulatorOracle<>(ra);
         final RALockableOracle<I> lockableOracle = new RALockableOracle<>(mqOracle);
-        final Configuration<I> config = new MTOConfiguration<>(lockableOracle, ra.getConstants(), teachers, solver);
+        final Configuration<I, Boolean, RegisterAutomaton<?, I, ?>> config = new MTOConfiguration<>(lockableOracle, ra.getConstants(), teachers, solver);
 
         final RALearnerVariantListImpl<I> variants = new RALearnerVariantListImpl<>();
         addLearnerVariants(alphabet, config, variants);
@@ -93,6 +93,6 @@ public abstract class AbstractRALearnerIT {
      *         input symbol type
      */
     protected abstract <I extends ParameterizedSymbol> void addLearnerVariants(Alphabet<I> alphabet,
-                                                                               Configuration<I> config,
+                                                                               Configuration<I, Boolean, RegisterAutomaton<?, I, ?>> config,
                                                                                RALearnerVariantList<I> variants);
 }

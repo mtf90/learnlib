@@ -16,9 +16,12 @@
  */
 package de.learnlib.algorithm.register;
 
-import de.learnlib.algorithm.register.radt.DT;
-import de.learnlib.algorithm.register.radt.DTHyp;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Map.Entry;
+
 import de.learnlib.algorithm.register.rastar.Hypothesis;
+import de.learnlib.algorithm.register.rastar.RaStar;
 import de.learnlib.data.Bijection;
 import de.learnlib.data.Branching;
 import de.learnlib.data.DataWords;
@@ -26,9 +29,6 @@ import de.learnlib.data.RegisterAssignment;
 import de.learnlib.data.ReplacingValuesVisitor;
 import de.learnlib.logging.Category;
 import gov.nasa.jpf.constraints.api.Expression;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Map.Entry;
 import net.automatalib.alphabet.Alphabet;
 import net.automatalib.automaton.ra.Assignment;
 import net.automatalib.automaton.ra.Util;
@@ -53,7 +53,7 @@ import org.slf4j.LoggerFactory;
  */
 public class AutomatonBuilder<I extends ParameterizedSymbol> {
 
-    private final Map<Word<SymbolInstance<I>>, LocationComponent<I>> components;
+    private final Map<Word<SymbolInstance<I>>, LocationComponent<I, Boolean>> components;
 
     private final Map<Word<SymbolInstance<I>>, Integer> locations = new LinkedHashMap<>();
 
@@ -63,17 +63,17 @@ public class AutomatonBuilder<I extends ParameterizedSymbol> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AutomatonBuilder.class);
 
-    public AutomatonBuilder(Alphabet<I> alphabet, Map<Word<SymbolInstance<I>>, LocationComponent<I>> components, Constants consts) {
+    public AutomatonBuilder(Alphabet<I> alphabet, Map<Word<SymbolInstance<I>>, LocationComponent<I, Boolean>> components, Constants consts) {
         this.consts = consts;
         this.components = components;
         this.automaton = new Hypothesis<>(alphabet, consts);
     }
 
-    public AutomatonBuilder(Alphabet<I> alphabet, Map<Word<SymbolInstance<I>>, LocationComponent<I>> components, Constants consts, DT<I> dt) {
-        this.consts = consts;
-        this.components = components;
-        this.automaton = new DTHyp<>(alphabet, dt, consts);
-    }
+//    public AutomatonBuilder(Alphabet<I> alphabet, Map<Word<SymbolInstance<I>>, LocationComponent<I>> components, Constants consts, DT<I> dt) {
+//        this.consts = consts;
+//        this.components = components;
+//        this.automaton = new DTHyp<>(alphabet, dt, consts);
+//    }
 
     public Hypothesis<I> toRegisterAutomaton() {
         LOGGER.debug(Category.EVENT, "computing hypothesis");
@@ -83,16 +83,16 @@ public class AutomatonBuilder<I extends ParameterizedSymbol> {
     }
 
     private void computeLocations() {
-        LocationComponent<I> c = components.get(Word.epsilon());
+        LocationComponent<I, Boolean> c = components.get(Word.epsilon());
         LOGGER.debug(Category.EVENT, "{0}", c);
-        Integer loc = this.automaton.addInitialState(c.isAccepting());
+        Integer loc = this.automaton.addInitialState(c.isAccepting(RaStar.EMPTY_SUFFIX));
         this.locations.put(Word.epsilon(), loc);
         this.automaton.setAccessSequence(loc, Word.epsilon());
 
-        for (Entry<Word<SymbolInstance<I>>, LocationComponent<I>> e : this.components.entrySet()) {
+        for (Entry<Word<SymbolInstance<I>>, LocationComponent<I, Boolean>> e : this.components.entrySet()) {
             if (!e.getKey().equals(Word.epsilon())) {
                 LOGGER.debug(Category.EVENT, "{0}", e.getValue());
-                loc = this.automaton.addState(e.getValue().isAccepting());
+                loc = this.automaton.addState(e.getValue().isAccepting(RaStar.EMPTY_SUFFIX));
                 this.locations.put(e.getKey(), loc);
                 this.automaton.setAccessSequence(loc, e.getKey());
             }
@@ -100,7 +100,7 @@ public class AutomatonBuilder<I extends ParameterizedSymbol> {
     }
 
     private void computeTransitions() {
-        for (LocationComponent<I> c : components.values()) {
+        for (LocationComponent<I, Boolean> c : components.values()) {
             computeTransition(c, c.getPrimePrefix());
             for (PrefixContainer<I> r : c.getOtherPrefixes()) {
                 computeTransition(c, r);
@@ -108,7 +108,7 @@ public class AutomatonBuilder<I extends ParameterizedSymbol> {
         }
     }
 
-    private static <I extends ParameterizedSymbol> boolean otherPrefixesContain(LocationComponent<I> c, Word<SymbolInstance<I>> src_id) {
+    private static <I extends ParameterizedSymbol> boolean otherPrefixesContain(LocationComponent<I, Boolean> c, Word<SymbolInstance<I>> src_id) {
         for (PrefixContainer<I> p : c.getOtherPrefixes()) {
             if (p.getPrefix().equals(src_id)) {
                 return true;
@@ -117,7 +117,7 @@ public class AutomatonBuilder<I extends ParameterizedSymbol> {
         return false;
     }
 
-    private void computeTransition(LocationComponent<I> dest_c, PrefixContainer<I> r) {
+    private void computeTransition(LocationComponent<I, Boolean> dest_c, PrefixContainer<I> r) {
         if (r.getPrefix().isEmpty()) {
             return;
         }
@@ -128,8 +128,8 @@ public class AutomatonBuilder<I extends ParameterizedSymbol> {
         Word<SymbolInstance<I>> src_id = r.getPrefix().prefix(r.getPrefix().length() - 1);
 
         assert src_id != null;
-        LocationComponent<I> src_c = null;
-        for (LocationComponent<I> c : this.components.values()) {
+        LocationComponent<I, Boolean> src_c = null;
+        for (LocationComponent<I, Boolean> c : this.components.values()) {
             if (c.getPrimePrefix().getPrefix().equals(src_id) || otherPrefixesContain(c, src_id)) {
                 src_id = c.getAccessSequence();
                 src_c = c;
@@ -164,7 +164,7 @@ public class AutomatonBuilder<I extends ParameterizedSymbol> {
 
         // TODO: better solution
         // guard is null because r is transition from a short prefix
-        if (automaton instanceof DTHyp && guard == null) {return;}
+//        if (automaton instanceof DTHyp && guard == null) {return;}
 
         assert true;
         assert guard != null;

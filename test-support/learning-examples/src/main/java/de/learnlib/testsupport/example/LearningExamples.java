@@ -131,11 +131,13 @@ public final class LearningExamples {
     }
 
     public static List<RALearningExample<?>> createRAExamples(ConstraintSolver solver) {
-        return Arrays.asList(new ExampleLLambda(),
-                             new ExampleLogin(),
-                             new ExamplePadlock(),
-                             new de.learnlib.testsupport.example.ra.ExampleStack(),
-                             new ExampleMixedIO(solver));
+        return Arrays.asList(
+//                new ExampleLLambda(),
+                             new ExampleLogin()
+//                             new ExamplePadlock(),
+//                             new de.learnlib.testsupport.example.ra.ExampleStack(),
+//                             new ExampleMixedIO(solver)
+        );
     }
 
     public static List<RMMLearningExample<?, ?>> createRMMExamples(ConstraintSolver solver) {

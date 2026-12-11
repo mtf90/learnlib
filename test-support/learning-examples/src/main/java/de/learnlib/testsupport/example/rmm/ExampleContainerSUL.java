@@ -38,8 +38,8 @@ public class ExampleContainerSUL
     public static final InputSymbol I_GET = new InputSymbol("get");
     public static final InputSymbol I_PUT = new InputSymbol("put", T_INT);
 
-    public static final OutputSymbol O_V = new OutputSymbol("V");
-    public static final OutputSymbol O_GET = new OutputSymbol("get", T_INT);
+    public static final OutputSymbol O_ACK = new OutputSymbol("ack");
+    public static final OutputSymbol O_OUT = new OutputSymbol("out", T_INT);
 
     public ExampleContainerSUL() {
         super(Alphabets.fromArray(I_GET, I_PUT), buildAutomaton());
@@ -81,12 +81,12 @@ public class ExampleContainerSUL
         OutputAssignment outputAssignment = new OutputAssignment(copyMapping, outputMapping);
 
         // initial location
-        rmm.addTransition(l0, I_GET, rmm.createTransition(l0, trueGuard, constantOutput, O_GET));
-        rmm.addTransition(l0, I_PUT, rmm.createTransition(l1, trueGuard, storeAssign, O_V));
+        rmm.addTransition(l0, I_GET, rmm.createTransition(l0, trueGuard, constantOutput, O_OUT));
+        rmm.addTransition(l0, I_PUT, rmm.createTransition(l1, trueGuard, storeAssign, O_ACK));
 
         // stored location
-        rmm.addTransition(l1, I_GET, rmm.createTransition(l1, trueGuard, outputAssignment, O_GET));
-        rmm.addTransition(l1, I_PUT, rmm.createTransition(l1, trueGuard, storeAssign, O_V));
+        rmm.addTransition(l1, I_GET, rmm.createTransition(l1, trueGuard, outputAssignment, O_OUT));
+        rmm.addTransition(l1, I_PUT, rmm.createTransition(l1, trueGuard, storeAssign, O_ACK));
 
         return rmm;
     }

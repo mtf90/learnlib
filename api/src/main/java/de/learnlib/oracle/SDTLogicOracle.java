@@ -88,5 +88,5 @@ public interface SDTLogicOracle {
      * Returns true if the word leads to an accepting leaf on the SDT.
      */
     // FIXME: this method is only used by tests, maybe it can go?
-    boolean accepts(Word<? extends SymbolInstance<?>> word, Word<? extends SymbolInstance<?>> prefix, SDT sdt);
+//    boolean accepts(Word<? extends SymbolInstance<?>> word, Word<? extends SymbolInstance<?>> prefix, SDT sdt);
 }

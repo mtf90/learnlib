@@ -32,17 +32,17 @@ public class Memorables {
         return ret;
     }
 
-    public static Set<DataValue<?>> memorableValues(Collection<SDT> sdts) {
+    public static Set<DataValue<?>> memorableValues(Collection<SDT<?>> sdts) {
         return sdts.stream()
                 .flatMap(sdt -> sdt.getDataValues().stream())
                 .collect(Collectors.toSet());
     }
 
-    public static RegisterAssignment getAssignment(SDT ... sdts) {
+    public static RegisterAssignment getAssignment(SDT<?> ... sdts) {
         return getAssignment(Arrays.asList(sdts));
     }
 
-    public static RegisterAssignment getAssignment(Collection<SDT> sdts) {
+    public static RegisterAssignment getAssignment(Collection<SDT<?>> sdts) {
         RegisterAssignment ra = new RegisterAssignment();
         SymbolicDataValueGenerator.RegisterGenerator regGen =
                 new SymbolicDataValueGenerator.RegisterGenerator();

@@ -58,22 +58,22 @@ public class RaStar<I extends ParameterizedSymbol>
     public static final SymbolicSuffix EMPTY_SUFFIX = new SymbolicSuffix<>();
 
     private final Alphabet<I> alphabet;
-    private final TreeOracle<I> sulOracle;
-    private final Function<? super RegisterAutomaton<?, I, ?>, TreeOracle<I>> hypOracleFactory;
+    private final TreeOracle<I, Boolean> sulOracle;
+    private final Function<? super RegisterAutomaton<?, I, ?>, TreeOracle<I, Boolean>> hypOracleFactory;
     private final SDTLogicOracle logicOracle;
     private final Constants consts;
 
-    private final ObservationTable<I> obs;
+    private final ObservationTable<I, Boolean> obs;
     private final Deque<DefaultQuery<SymbolInstance<I>, Boolean>> counterexamples;
 
     private Hypothesis<I> hyp;
 
-    public RaStar(Alphabet<I> alphabet, Configuration<I> config) {
+    public RaStar(Alphabet<I> alphabet, Configuration<I, Boolean, RegisterAutomaton<?, I, ?>> config) {
         this(alphabet, config.getConstants(), config.getTreeOracle(), config::getHypothesisOracle, config.getLogicOracle());
     }
 
-    public RaStar(Alphabet<I> alphabet, Constants consts, TreeOracle<I> sulOracle,
-                  Function<? super RegisterAutomaton<?, I, ?>, TreeOracle<I>> hypOracleFactory,
+    public RaStar(Alphabet<I> alphabet, Constants consts, TreeOracle<I, Boolean> sulOracle,
+                  Function<? super RegisterAutomaton<?, I, ?>, TreeOracle<I, Boolean>> hypOracleFactory,
                   SDTLogicOracle sdtLogicOracle) {
         this.sulOracle = sulOracle;
         this.alphabet = alphabet;
@@ -140,9 +140,9 @@ public class RaStar<I extends ParameterizedSymbol>
             return false;
         }
 
-        TreeOracle<I> hypOracle = hypOracleFactory.apply(hyp);
+        TreeOracle<I, Boolean> hypOracle = hypOracleFactory.apply(hyp);
 
-        CounterexampleAnalysis<I> analysis = new CounterexampleAnalysis<>(sulOracle,
+        CounterexampleAnalysis<I, Boolean, Hypothesis<I>> analysis = new CounterexampleAnalysis<>(sulOracle,
                                                                           hypOracle,
                                                                           hyp,
                                                                           logicOracle,
@@ -155,7 +155,7 @@ public class RaStar<I extends ParameterizedSymbol>
 
     @Override
     public Hypothesis<I> getHypothesisModel() {
-        Map<Word<SymbolInstance<I>>, LocationComponent<I>> components = new LinkedHashMap<>(obs.getComponents());
+        Map<Word<SymbolInstance<I>>, LocationComponent<I, Boolean>> components = new LinkedHashMap<>(obs.getComponents());
         AutomatonBuilder<I> ab = new AutomatonBuilder<>(alphabet, components, consts);
         return ab.toRegisterAutomaton();
     }

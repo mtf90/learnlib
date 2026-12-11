@@ -16,6 +16,8 @@
  */
 package de.learnlib.algorithm.register;
 
+import de.learnlib.AccessSequenceTransformer;
+import de.learnlib.TransitionSequenceTransformer;
 import de.learnlib.algorithm.register.rastar.Hypothesis;
 import de.learnlib.data.Branching;
 import de.learnlib.data.SDT;
@@ -40,27 +42,27 @@ import org.slf4j.LoggerFactory;
  *
  * @author falk
  */
-public class CounterexampleAnalysis<I extends ParameterizedSymbol> {
+public class CounterexampleAnalysis<I extends ParameterizedSymbol, D, T extends AccessSequenceTransformer<SymbolInstance<I>> & TransitionSequenceTransformer<SymbolInstance<I>>> {
 
-    private final TreeOracle<I> sulOracle;
+    private final TreeOracle<I, D> sulOracle;
 
-    private final TreeOracle<I> hypOracle;
+    private final TreeOracle<I, D> hypOracle;
 
-    private final Hypothesis<I> hypothesis;
+    private final T hypothesis;
 
     private final SDTLogicOracle sdtOracle;
 
     private final SymbolicSuffixRestrictionBuilder restrictionBuilder;
 
-    private final Map<Word<SymbolInstance<I>>, LocationComponent<I>> components;
+    private final Map<Word<SymbolInstance<I>>, LocationComponent<I, D>> components;
 
     private enum IndexResult {HAS_CE_AND_REFINES, HAS_CE_NO_REFINE, NO_CE}
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CounterexampleAnalysis.class);
 
-    public CounterexampleAnalysis(TreeOracle<I> sulOracle, TreeOracle<I> hypOracle,
-                                  Hypothesis<I> hypothesis, SDTLogicOracle sdtOracle,
-                                  Map<Word<SymbolInstance<I>>, LocationComponent<I>> components) {
+    public CounterexampleAnalysis(TreeOracle<I, D> sulOracle, TreeOracle<I, D> hypOracle,
+                                  T hypothesis, SDTLogicOracle sdtOracle,
+                                  Map<Word<SymbolInstance<I>>, LocationComponent<I, D>> components) {
 
         this.sulOracle = sulOracle;
         this.hypOracle = hypOracle;
@@ -106,7 +108,7 @@ public class CounterexampleAnalysis<I extends ParameterizedSymbol> {
         LOGGER.trace("SDT SYS: {}", resSul);
         LOGGER.trace("------------------------------------------------------");
 
-        LocationComponent<I> c = components.get(location);
+        LocationComponent<I, D> c = components.get(location);
         I act = transition.lastSymbol().getBaseSymbol();
         //System.out.println(c.getBranching(act).getBranches());
         Expression<Boolean> g = c.getBranching(act).getBranches().get(transition);
@@ -134,17 +136,17 @@ public class CounterexampleAnalysis<I extends ParameterizedSymbol> {
                                           I action, SDT sdtSUL) {
 
         Branching<I> branchSul = sulOracle.getInitialBranching(prefix, action, sdtSUL);
-        LocationComponent<I> c = components.get(prefix);
+        LocationComponent<I, D> c = components.get(prefix);
         Branching<I> branchHyp = c.getBranching(action);
 
         //System.out.println("Branching Hyp:");
-        for (Map.Entry<Word<SymbolInstance<I>>, Expression<Boolean>> e : branchHyp.getBranches().entrySet()) {
+//        for (Map.Entry<Word<SymbolInstance<I>>, Expression<Boolean>> e : branchHyp.getBranches().entrySet()) {
             //System.out.println(e.getKey() + " -> " + e.getValue());
-        }
+//        }
         //System.out.println("Branching Sys:");
-        for (Map.Entry<Word<SymbolInstance<I>>, Expression<Boolean>> e : branchSul.getBranches().entrySet()) {
+//        for (Map.Entry<Word<SymbolInstance<I>>, Expression<Boolean>> e : branchSul.getBranches().entrySet()) {
             //System.out.println(e.getKey() + " -> " + e.getValue());
-        }
+//        }
 
         for (Expression<Boolean> guardHyp : branchHyp.getBranches().values()) {
             boolean refines = false;

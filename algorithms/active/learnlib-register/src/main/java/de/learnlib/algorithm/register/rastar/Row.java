@@ -44,11 +44,11 @@ import org.slf4j.LoggerFactory;
  *
  * @author falk
  */
-public class Row<I extends ParameterizedSymbol> implements PrefixContainer<I> {
+public class Row<I extends ParameterizedSymbol, D> implements PrefixContainer<I> {
 
     private final Word<SymbolInstance<I>> prefix;
 
-    private final Map<SymbolicSuffix<I>, Cell<I>> cells;
+    private final Map<SymbolicSuffix<I>, Cell<I, D>> cells;
 
     private final RegisterGenerator regGen = new RegisterGenerator();
 
@@ -59,12 +59,12 @@ public class Row<I extends ParameterizedSymbol> implements PrefixContainer<I> {
         this.cells = new LinkedHashMap<>();
     }
 
-    void addSuffix(SymbolicSuffix<I> suffix, TreeOracle<I> oracle) {
-        Cell<I> c = Cell.computeCell(oracle, prefix, suffix);
+    void addSuffix(SymbolicSuffix<I> suffix, TreeOracle<I, D> oracle) {
+        Cell<I, D> c = Cell.computeCell(oracle, prefix, suffix);
         addCell(c);
     }
 
-    private void addCell(Cell<I> c) {
+    private void addCell(Cell<I, D> c) {
         assert c.getPrefix().equals(this.prefix);
         assert !this.cells.containsKey(c.getSuffix());
         this.cells.put(c.getSuffix(), c);
@@ -80,7 +80,7 @@ public class Row<I extends ParameterizedSymbol> implements PrefixContainer<I> {
 
     SDT[] getSDTsForInitialSymbol(ParameterizedSymbol ps) {
         List<SDT> sdts = new ArrayList<>();
-        for (Entry<SymbolicSuffix<I>, Cell<I>> c : cells.entrySet()) {
+        for (Entry<SymbolicSuffix<I>, Cell<I, D>> c : cells.entrySet()) {
             Word<I> acts = c.getKey().getActions();
             if (!acts.isEmpty() && acts.firstSymbol().equals(ps)) {
 //                System.out.println("Using " + c.getKey() + " for branching of " + ps + " after " + prefix);
@@ -121,7 +121,7 @@ public class Row<I extends ParameterizedSymbol> implements PrefixContainer<I> {
      * @param other
      * @return true if rows are equal
      */
-    boolean isEquivalentTo(Row<I> other, SDTRelabeling renaming) {
+    boolean isEquivalentTo(Row<I, D> other, SDTRelabeling renaming) {
         if (!couldBeEquivalentTo(other)) {
             return false;
         }
@@ -130,9 +130,9 @@ public class Row<I extends ParameterizedSymbol> implements PrefixContainer<I> {
             return false;
         }
 
-        for (Entry<SymbolicSuffix<I>, Cell<I>> entry : this.cells.entrySet()) {
-            Cell<I> c1 = entry.getValue();
-            Cell<I> c2 = other.cells.get(entry.getKey());
+        for (Entry<SymbolicSuffix<I>, Cell<I, D>> entry : this.cells.entrySet()) {
+            Cell<I, D> c1 = entry.getValue();
+            Cell<I, D> c2 = other.cells.get(entry.getKey());
 
             if (!c1.isEquivalentTo(c2, renaming)) {
                 return false;
@@ -146,14 +146,14 @@ public class Row<I extends ParameterizedSymbol> implements PrefixContainer<I> {
      * @param other
      * @return
      */
-    boolean couldBeEquivalentTo(Row<I> other) {
+    boolean couldBeEquivalentTo(Row<I, D> other) {
         if (!Memorables.typedSize(this.memorableValues()).equals(Memorables.typedSize(other.memorableValues()))) {
             return false;
         }
 
-        for (Entry<SymbolicSuffix<I>, Cell<I>> entry : this.cells.entrySet()) {
-            Cell<I> c1 = entry.getValue();
-            Cell<I> c2 = other.cells.get(entry.getKey());
+        for (Entry<SymbolicSuffix<I>, Cell<I, D>> entry : this.cells.entrySet()) {
+            Cell<I, D> c1 = entry.getValue();
+            Cell<I, D> c2 = other.cells.get(entry.getKey());
 
             if (!c1.couldBeEquivalentTo(c2)) {
                 return false;
@@ -170,18 +170,18 @@ public class Row<I extends ParameterizedSymbol> implements PrefixContainer<I> {
      * @param suffixes
      * @return
      */
-    static <I extends ParameterizedSymbol> Row<I> computeRow(TreeOracle<I> oracle,
+    static <I extends ParameterizedSymbol, D> Row<I, D> computeRow(TreeOracle<I, D> oracle,
             Word<SymbolInstance<I>> prefix, List<SymbolicSuffix<I>> suffixes) {
 
-        Row<I> r = new Row<>(prefix);
+        Row<I, D> r = new Row<>(prefix);
         for (SymbolicSuffix<I> s : suffixes) {
             r.addCell(Cell.computeCell(oracle, prefix, s));
         }
         return r;
     }
 
-    boolean isAccepting() {
-        Cell<I> c = this.cells.get(RaStar.EMPTY_SUFFIX);
+    D isAccepting(SymbolicSuffix<I> suffix) {
+        Cell<I, D> c = this.cells.get(suffix);
         return c.isAccepting();
     }
 
@@ -192,7 +192,7 @@ public class Row<I extends ParameterizedSymbol> implements PrefixContainer<I> {
 
     void toString(StringBuilder sb) {
         sb.append("****** ROW: ").append(prefix).append("\n");
-        for (Entry<SymbolicSuffix<I>, Cell<I>> c : this.cells.entrySet()) {
+        for (Entry<SymbolicSuffix<I>, Cell<I, D>> c : this.cells.entrySet()) {
             c.getValue().toString(sb);
         }
     }

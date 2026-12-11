@@ -32,15 +32,15 @@ import net.automatalib.data.SymbolicDataValue;
  *
  * @author falk
  */
-public class SDTLeaf extends SDT {
+public class SDTLeaf<T> extends SDT<T> {
 
-    public static final SDTLeaf ACCEPTING = new SDTLeaf(true);
+    public static final SDTLeaf<Boolean> ACCEPTING = new SDTLeaf(true);
 
-    public static final SDTLeaf REJECTING = new SDTLeaf(false);
+    public static final SDTLeaf<Boolean> REJECTING = new SDTLeaf(false);
 
-    private final boolean accepting;
+    private final T accepting;
 
-    protected SDTLeaf(boolean accepting) {
+    public SDTLeaf(T accepting) {
         super(Collections.emptyMap());
         this.accepting = accepting;
     }
@@ -64,7 +64,8 @@ public class SDTLeaf extends SDT {
 
     @Override
     public String toString() {
-        return this.isAccepting() ? "+" : "-";
+        return String.valueOf(accepting);
+//        return this.isAccepting() ? "+" : "-";
     }
 
     @Override
@@ -77,29 +78,30 @@ public class SDTLeaf extends SDT {
 //    }
 
     @Override
-    public boolean isAccepting() {
+    public T isAccepting() {
         return accepting;
     }
 
     @Override
     void toString(StringBuilder sb, String indentation) {
-        sb.append(indentation).append("[Leaf").
-                append(isAccepting() ? "+" : "-").append("]").append("\n");
+        sb.append(indentation).append("[Leaf: ").append(accepting).append("]\n");
+//        sb.append(indentation).append("[Leaf").
+//                append(isAccepting() ? "+" : "-").append("]").append("\n");
     }
 
     @Override
     List<List<SDTGuard>> getPaths(List<SDTGuard> path) {
         List<List<SDTGuard>> ret = new ArrayList<>();
-        if (this.isAccepting()) {
+//        if (this.isAccepting()) {
             ret.add(path);
-        }
+//        }
         return ret;
     }
 
     @Override
-    public Map<List<SDTGuard<?>>, Boolean> getAllPaths(List<SDTGuard<?>> path) {
-    	Map<List<SDTGuard<?>>, Boolean> ret = new LinkedHashMap<>();
-    	ret.put(path, this.isAccepting());
+    public Map<List<SDTGuard<?>>, T> getAllPaths(List<SDTGuard<?>> path) {
+    	Map<List<SDTGuard<?>>, T> ret = new LinkedHashMap<>();
+    	ret.put(path, accepting);
     	return ret;
     }
 
